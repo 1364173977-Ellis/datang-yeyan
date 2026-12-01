@@ -29,11 +29,7 @@
   <h1>公孙离 · 大唐夜宴</h1>
   <p class="sub">谢公坊「一坊烟火」古俗短视频 · 样片选段。点击播放即可观看，右上角可开启声音。</p>
   <div class="player">
-    <video id="v" controls playsinline preload="auto" poster="">
-      <source src="https://raw.githubusercontent.com/1364173977-Ellis/datang-yeyan/main/datang-yeyan.mp4">
-      <source src="./datang-yeyan.mp4" type="video/mp4">
-      你的浏览器不支持视频播放，请<a href="./datang-yeyan.mp4">直接下载观看</a>。
-    </video>
+    <video id="v" controls playsinline preload="auto" poster=""></video>
   </div>
   <div class="hint"><span class="dot"></span><span>建议在 Wi-Fi 环境下观看，手机横屏体验更佳</span></div>
   <div class="meta">
@@ -44,9 +40,52 @@
   <footer>谢公坊 · 一坊烟火　|　本页面仅用于方案演示</footer>
 </div>
 <script>
+(function(){
+  var RAW = "https://raw.githubusercontent.com/1364173977-Ellis/datang-yeyan/main/datang-yeyan.mp4";
+  var SRC = [
+    "https://gh-proxy.com/" + RAW,
+    RAW,
+    "./datang-yeyan.mp4"
+  ];
   var v = document.getElementById('v');
-  v.muted = true;
-  v.play().catch(function(){});
+  var i = 0, timer = null;
+
+  function load(k){
+    i = k;
+    v.src = SRC[k];
+    v.muted = true;
+    var p = v.play();
+    if (p && p.catch) p.catch(function(){});
+    startWatch();
+  }
+
+  function startWatch(){
+    clearInterval(timer);
+    var t0 = Date.now();
+    timer = setInterval(function(){
+      var ahead = 0;
+      try {
+        for (var b = 0; b < v.buffered.length; b++){
+          if (v.buffered.start(b) <= v.currentTime + 0.5 && v.buffered.end(b) >= v.currentTime){
+            ahead = v.buffered.end(b) - v.currentTime;
+          }
+        }
+      } catch(e){}
+      var waiting = (Date.now() - t0) > 12000 && ahead < 1.5;
+      if (v.error || waiting){
+        clearInterval(timer);
+        if (i < SRC.length - 1) load(i + 1);
+      }
+    }, 1500);
+  }
+
+  v.addEventListener('error', function(){
+    clearInterval(timer);
+    if (i < SRC.length - 1) load(i + 1);
+  });
+
+  load(0);
+})();
 </script>
 </body>
 </html>
